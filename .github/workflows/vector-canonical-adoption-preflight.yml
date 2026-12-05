@@ -27,9 +27,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Taha-Mahmoodi/vectorcraft
-          ref: 0fbfaa76344ffd43af9e88eb0550269f3929ea25
+          ref: 722f6a5e12d547c5c304cbba8b8483a0dd4ee2ec
           persist-credentials: false
-          fetch-depth: 6
+          fetch-depth: 7
       - name: Admit standard runner before setup
         shell: bash
         run: |
@@ -75,9 +75,9 @@ jobs:
           import tomllib
 
           root = Path.cwd()
-          candidate = "0fbfaa76344ffd43af9e88eb0550269f3929ea25"
-          tree = "a8a25ae3d9e46c0d34cd3c9c9d9cb71a6af7de87"
-          candidate_parent = "e3abae5487185fffa84e174e92fc63f5ad407e35"
+          candidate = "722f6a5e12d547c5c304cbba8b8483a0dd4ee2ec"
+          tree = "aa7f889c7287fafb2307c756c706f4abfe0f41b1"
+          candidate_parent = "0fbfaa76344ffd43af9e88eb0550269f3929ea25"
           base = "f5907381f5bbb0872365a80eb6846db63e57fc44"
           canonical = "c21795e7ec6cb397ed20a9049bf7bf51aa09371f"
           canonical_tree = "f80bb52565d50edb6db543d0520228628c77d925"
@@ -93,7 +93,7 @@ jobs:
               "crates/engine/Cargo.toml": "a06b163888e8c4afdb78d5afd0f32e091ceb211f",
               "crates/engine/src/cmd/fileio/cdr.rs": "f6a46a654fc4c5c2450f52b3c75c354922f2ccd8",
               "crates/engine/src/cmd/fileio/cdr/shapes.rs": "0e4e091e3b1117c3cc5179ff0e441cd99763a0ab",
-              "crates/engine/src/cmd/fileio/tests_cdr.rs": "0e50129494fe5c058ba56fef0a422ca8cbdbf2bf",
+              "crates/engine/src/cmd/fileio/tests_cdr.rs": "4ec060e048e6e8a80ab28e27b59fa00d3a6de7d9",
               "crates/engine/src/cmd/fileio/tests_cmx.rs": "bc9c38f226730219bc7bdde33d22ec571f61a272",
               "crates/text/Cargo.toml": "ecab89c0837ed44bc6168b2f87df1679a1788c1f",
               ".cargo/config.toml": "6c26ee582a5f201c88b727852720e726ac63a446",
