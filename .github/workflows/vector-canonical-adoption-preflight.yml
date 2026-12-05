@@ -27,9 +27,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Taha-Mahmoodi/vectorcraft
-          ref: a8efb051685cfb518966937af57c178b1ddf666e
+          ref: 0fbfaa76344ffd43af9e88eb0550269f3929ea25
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 6
       - name: Admit standard runner before setup
         shell: bash
         run: |
@@ -75,8 +75,9 @@ jobs:
           import tomllib
 
           root = Path.cwd()
-          candidate = "a8efb051685cfb518966937af57c178b1ddf666e"
-          tree = "113a97d0bfc6506871a73a60f37397fb86243fd2"
+          candidate = "0fbfaa76344ffd43af9e88eb0550269f3929ea25"
+          tree = "a8a25ae3d9e46c0d34cd3c9c9d9cb71a6af7de87"
+          candidate_parent = "e3abae5487185fffa84e174e92fc63f5ad407e35"
           base = "f5907381f5bbb0872365a80eb6846db63e57fc44"
           canonical = "c21795e7ec6cb397ed20a9049bf7bf51aa09371f"
           canonical_tree = "f80bb52565d50edb6db543d0520228628c77d925"
@@ -90,6 +91,10 @@ jobs:
               "xtask/src/pdf_deps.rs": "15135eb590ef654e4bd18e13c0cfc36ab1ecfff4",
               "crates/ui-egui/Cargo.toml": "828c157986d4707f8846180ccd8a0487b0610fc4",
               "crates/engine/Cargo.toml": "a06b163888e8c4afdb78d5afd0f32e091ceb211f",
+              "crates/engine/src/cmd/fileio/cdr.rs": "f6a46a654fc4c5c2450f52b3c75c354922f2ccd8",
+              "crates/engine/src/cmd/fileio/cdr/shapes.rs": "0e4e091e3b1117c3cc5179ff0e441cd99763a0ab",
+              "crates/engine/src/cmd/fileio/tests_cdr.rs": "0e50129494fe5c058ba56fef0a422ca8cbdbf2bf",
+              "crates/engine/src/cmd/fileio/tests_cmx.rs": "bc9c38f226730219bc7bdde33d22ec571f61a272",
               "crates/text/Cargo.toml": "ecab89c0837ed44bc6168b2f87df1679a1788c1f",
               ".cargo/config.toml": "6c26ee582a5f201c88b727852720e726ac63a446",
               ".github/workflows/ci.yml": "c86dfb998a164e2f8a3f55c56bd2927ae24944f4",
@@ -105,12 +110,68 @@ jobs:
               "the_home_title_is_scaled_with_the_body_type",
               "home_spacing_follows_the_framework_tokens",
           )]
+          engine_tests = {
+              "cmd::fileio::tests_cdr::": [
+                  "cmd::fileio::tests_cdr::bitmaps_remain_unsupported_without_losing_supported_art",
+                  "cmd::fileio::tests_cdr::unsupported_bitmaps_keep_empty_and_nested_clip_fallbacks",
+                  "cmd::fileio::tests_cdr::every_version_opens_as_editable_art",
+                  "cmd::fileio::tests_cdr::versions_3_and_4_open_and_place_as_editable_art",
+                  "cmd::fileio::tests_cdr::versions_1_and_2_open_and_place_as_editable_art",
+                  "cmd::fileio::tests_cdr::objects_keep_the_file_order_front_to_back",
+                  "cmd::fileio::tests_cdr::spot_colors_become_spot_swatches_and_cmyk_drawings_open_in_cmyk",
+                  "cmd::fileio::tests_cdr::detection_by_content_place_and_template",
+                  "cmd::fileio::tests_cdr::layers_of_one_name_on_a_page_stay_apart_and_pages_share_them",
+                  "cmd::fileio::tests_cdr::each_page_keeps_its_own_layer_order",
+                  "cmd::fileio::tests_cdr::pages_in_alternating_layer_orders_reuse_their_layers",
+                  "cmd::fileio::tests_cdr::pages_and_the_guides_copied_onto_them_are_bounded",
+                  "cmd::fileio::tests_cdr::layers_are_bounded",
+                  "cmd::fileio::tests_cdr::angled_guides_move_with_their_page",
+                  "cmd::fileio::tests_cdr::pages_past_the_longest_artboard_are_cut_with_a_warning",
+                  "cmd::fileio::tests_cdr::fills_and_outlines_keep_their_colors_widths_caps_joins_and_dashes",
+                  "cmd::fileio::tests_cdr::outlines_of_width_0_open_as_hairlines",
+                  "cmd::fileio::tests_cdr::outlines_behind_the_fill_paint_first",
+                  "cmd::fileio::tests_cdr::a_container_outline_behind_the_fill_stays_below_its_contents",
+                  "cmd::fileio::tests_cdr::containers_open_as_clipping_groups",
+                  "cmd::fileio::tests_cdr::containers_whose_contents_were_left_out_are_named_in_the_warnings",
+                  "cmd::fileio::tests_cdr::lenses_and_transparency_are_named_in_the_warnings",
+                  "cmd::fileio::tests_cdr::transparency_winding_and_flags_open_on_the_art",
+                  "cmd::fileio::tests_cdr::a_drawing_the_open_left_things_out_of_is_not_written_over_unasked",
+                  "cmd::fileio::tests_cdr::other_versions_and_damaged_drawings_say_why",
+              ],
+              "cmd::fileio::cdr::shapes::tests::": [
+                  "cmd::fileio::cdr::shapes::tests::a_spot_color_keeps_its_color_from_its_strongest_use",
+                  "cmd::fileio::cdr::shapes::tests::a_spot_color_named_like_a_default_swatch_stays_a_spot_color",
+                  "cmd::fileio::cdr::shapes::tests::master_copies_count_their_path_segments",
+                  "cmd::fileio::cdr::shapes::tests::master_copies_count_their_dashes",
+                  "cmd::fileio::cdr::shapes::tests::unsupported_bitmaps_do_not_consume_master_copy_budget",
+                  "cmd::fileio::cdr::shapes::tests::unsupported_bitmaps_leave_empty_clip_frames_as_plain_shapes",
+                  "cmd::fileio::cdr::shapes::tests::outlines_scaled_with_the_shape_scale_their_width_and_dashes",
+                  "cmd::fileio::cdr::shapes::tests::opacity_blend_and_fill_rule_reach_the_path",
+                  "cmd::fileio::cdr::shapes::tests::ruler_guides_stay_off_hidden_layers",
+                  "cmd::fileio::cdr::shapes::tests::a_see_through_container_with_its_outline_behind_knocks_it_out",
+                  "cmd::fileio::cdr::shapes::tests::hidden_and_locked_flags_reach_the_nodes",
+                  "cmd::fileio::cdr::shapes::tests::rectangle_radii_stay_on_their_corners",
+              ],
+              "cmd::fileio::tests_cmx::": [
+                  "cmd::fileio::tests_cmx::a_cmx_file_opens_as_editable_art",
+                  "cmd::fileio::tests_cmx::detection_by_content_and_place",
+                  "cmd::fileio::tests_cmx::what_is_left_out_is_named_in_the_warnings",
+                  "cmd::fileio::tests_cmx::a_file_the_open_left_things_out_of_is_not_written_over_unasked",
+                  "cmd::fileio::tests_cmx::files_that_are_not_read_say_why",
+                  "cmd::fileio::tests_cmx::an_exported_cmx_file_opens_with_its_pages_layers_colors_and_strokes",
+                  "cmd::fileio::tests_cmx::one_artboard_is_one_page_and_what_cmx_leaves_out_is_named",
+                  "cmd::fileio::tests_cmx::a_nonzero_fill_that_would_fill_differently_even_odd_is_named",
+                  "cmd::fileio::tests_cmx::a_miter_limit_the_file_cannot_hold_is_named",
+                  "cmd::fileio::tests_cmx::a_layer_without_a_name_is_named_by_its_place",
+              ],
+          }
           profile_keys = ("CARGO_BUILD_JOBS", "RUST_TEST_THREADS", "CARGO_INCREMENTAL",
                           "CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG", "CARGO_PROFILE_TEST_STRIP",
                           "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")
           receipt = {
               "status": "FAILED_OR_BLOCKED", "commands": [],
               "workflow_commit": os.environ["GITHUB_SHA"], "workflow_ref": os.environ["GITHUB_REF"],
+              "consumer_baseline": base, "candidate_parent": candidate_parent,
               "canonical": canonical, "canonical_tree": canonical_tree, "existing_skrifa_exception": exception,
               "features": "Unchanged package defaults; no feature overrides. Manifest declarations are not a resolved feature graph.",
               "scope": "Named candidate only; not full normal CI, native app acceptance, Quiet cutover, a Low badge or AA compliance.",
@@ -123,6 +184,7 @@ jobs:
               return {
                   "head": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
                   "parents": git("show", "-s", "--format=%P", "HEAD").split(),
+                  "baseline_is_ancestor": subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], check=False).returncode == 0,
                   "tracked_status": git("status", "--porcelain", "--untracked-files=no"),
                   "lock_sha256": hashlib.sha256((root / "Cargo.lock").read_bytes()).hexdigest(),
                   "input_blobs": {path: git("hash-object", path) for path in inputs},
@@ -159,7 +221,7 @@ jobs:
                   raise RuntimeError("Unexpected workflow event or host")
               receipt["before"] = identity()
               before = receipt["before"]
-              if before["head"] != candidate or before["tree"] != tree or before["parents"] != [base] or before["tracked_status"]:
+              if before["head"] != candidate or before["tree"] != tree or before["parents"] != [candidate_parent] or not before["baseline_is_ancestor"] or before["tracked_status"]:
                   raise RuntimeError("Reviewed candidate identity mismatch")
               if before["input_blobs"] != inputs or before["lock_sha256"] != lock_sha256 or before["fonts_head"] != fonts or before["fonts_status"]:
                   raise RuntimeError("Candidate input/lock/font identity mismatch")
@@ -193,6 +255,7 @@ jobs:
                           (["cargo", "clippy", "--locked", "-p", "xtask", "--all-targets", "--", "-D", "warnings"], [], False),
                           (["cargo", "test", "--locked", "-p", "xtask", "pdf_deps::tests::"], guard_tests, False),
                           (["cargo", "run", "--locked", "-p", "xtask", "--", "pdf-deps"], [], False)]
+              commands += [(["cargo", "test", "--locked", "-p", "vectorcraft-engine", "--lib", prefix], tests, False) for prefix, tests in engine_tests.items()]
               commands += [(["cargo", "test", "--locked", "-p", "vectorcraft-ui-egui", "--lib", name, "--", "--exact"], [name], False) for name in theme_tests]
               commands += [(["cargo", "check", "--locked", "-p", "vectorcraft-ui-egui", "-p", "vectorcraft", "-p", "vectorcraft-cli", "-p", "vectorcraft-mcp", "-p", "vectorcraft-pdf", "-p", "vectorcraft-text"], [], False),
                            (["cargo", "check", "--locked", "-p", "vectorcraft-web", "--target", "wasm32-unknown-unknown"], [], True)]
