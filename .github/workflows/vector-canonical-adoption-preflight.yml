@@ -1,0 +1,236 @@
+name: Vector canonical adoption preflight
+
+on:
+  push:
+    branches: [ops/vector-adopt-c217-preflight-20261205]
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CARGO_BUILD_JOBS: "2"
+      RUST_TEST_THREADS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+      RUSTFLAGS: ""
+      CARGO_ENCODED_RUSTFLAGS: ""
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
+        with:
+          egress-policy: audit
+      - name: Check out reviewed immutable Vector candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Taha-Mahmoodi/vectorcraft
+          ref: a8efb051685cfb518966937af57c178b1ddf666e
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Admit standard runner before setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          free_kib=$(df -Pk "$RUNNER_TEMP" | awk 'NR == 2 {print $4}')
+          total_kib=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+          available_kib=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+          printf 'INITIAL_ADMISSION free_KiB=%s memory_available_KiB=%s memory_total_KiB=%s required_GiB=31\n' "$free_kib" "$available_kib" "$total_kib"
+          (( free_kib >= 32505856 && available_kib * 100 >= total_kib * 40 ))
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/vector-adoption-target" >> "$GITHUB_ENV"
+          echo "TMPDIR=$RUNNER_TEMP/vector-adoption-tmp" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/vector-adoption-tmp"
+      - name: Pinned project setup without cache publication or image pruning
+        uses: storytold/craft-common-actions/actions/gate-setup@315eb1972c857c839c3abb3d9288bfd40d21b7da
+        with:
+          craft-fonts-ref: 16bbfc3d451fad51971ca3f2a28c1e69e279b67c
+          require-craft-fonts: "true"
+          dev-debug: "0"
+          dev-strip: "true"
+          packages: >-
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcb1-dev libxcursor-dev
+            libxrandr-dev libxi-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
+            libgl1-mesa-dev
+          targets: wasm32-unknown-unknown
+          tools: ""
+          free-disk-space: "false"
+          rust-cache: "false"
+          cache-job: vector-canonical-adoption
+          cache-save: "false"
+          caller-setup: "false"
+          writes: "false"
+      - name: Exact-source scoped adoption checks
+        shell: python {0}
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          import time
+          import tomllib
+
+          root = Path.cwd()
+          candidate = "a8efb051685cfb518966937af57c178b1ddf666e"
+          tree = "113a97d0bfc6506871a73a60f37397fb86243fd2"
+          base = "f5907381f5bbb0872365a80eb6846db63e57fc44"
+          canonical = "c21795e7ec6cb397ed20a9049bf7bf51aa09371f"
+          canonical_tree = "f80bb52565d50edb6db543d0520228628c77d925"
+          exception = "37d0532f42eb3421769c8a454e3e25a20fbcff97"
+          fonts = "16bbfc3d451fad51971ca3f2a28c1e69e279b67c"
+          lock_sha256 = "2b7f5e57703f6bbc210c925ebc16d122af5596eb5adb33ee79a09e2e7531025b"
+          inputs = {
+              "Cargo.toml": "8c18619aa436f8dc7c53d945d1264e2fcfdbf232",
+              "Cargo.lock": "3edebd2e15ee4f8cbe53c7894050d45b0c7d1368",
+              "apps/vectorcraft-web/Cargo.toml": "fecb281e85b204720ad2e612b30e8b7e4b14ba35",
+              "xtask/src/pdf_deps.rs": "15135eb590ef654e4bd18e13c0cfc36ab1ecfff4",
+              "crates/ui-egui/Cargo.toml": "828c157986d4707f8846180ccd8a0487b0610fc4",
+              "crates/engine/Cargo.toml": "a06b163888e8c4afdb78d5afd0f32e091ceb211f",
+              "crates/text/Cargo.toml": "ecab89c0837ed44bc6168b2f87df1679a1788c1f",
+              ".cargo/config.toml": "6c26ee582a5f201c88b727852720e726ac63a446",
+              ".github/workflows/ci.yml": "c86dfb998a164e2f8a3f55c56bd2927ae24944f4",
+          }
+          guard_tests = ["pdf_deps::tests::" + name for name in (
+              "accepts_pinned_pdf_packages_without_changing_printer_transport",
+              "rejects_missing_or_duplicate_pdf_packages",
+              "rejects_registry_local_version_and_revision_drift",
+          )]
+          theme_tests = ["theme::tests::" + name for name in (
+              "brightness_reads_saved_ids_and_old_labels",
+              "the_app_sizes_are_read_whole",
+              "the_home_title_is_scaled_with_the_body_type",
+              "home_spacing_follows_the_framework_tokens",
+          )]
+          profile_keys = ("CARGO_BUILD_JOBS", "RUST_TEST_THREADS", "CARGO_INCREMENTAL",
+                          "CARGO_PROFILE_DEV_DEBUG", "CARGO_PROFILE_TEST_DEBUG", "CARGO_PROFILE_TEST_STRIP",
+                          "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")
+          receipt = {
+              "status": "FAILED_OR_BLOCKED", "commands": [],
+              "workflow_commit": os.environ["GITHUB_SHA"], "workflow_ref": os.environ["GITHUB_REF"],
+              "canonical": canonical, "canonical_tree": canonical_tree, "existing_skrifa_exception": exception,
+              "features": "Unchanged package defaults; no feature overrides. Manifest declarations are not a resolved feature graph.",
+              "scope": "Named candidate only; not full normal CI, native app acceptance, Quiet cutover, a Low badge or AA compliance.",
+              "budget": "Provisional 24GiB target + 2GiB temporary + 5GiB reserve; admissions are not a measured peak guarantee.",
+          }
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+          def identity():
+              font_root = os.environ["CRAFT_FONTS_DIR"]
+              return {
+                  "head": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+                  "parents": git("show", "-s", "--format=%P", "HEAD").split(),
+                  "tracked_status": git("status", "--porcelain", "--untracked-files=no"),
+                  "lock_sha256": hashlib.sha256((root / "Cargo.lock").read_bytes()).hexdigest(),
+                  "input_blobs": {path: git("hash-object", path) for path in inputs},
+                  "fonts_head": git("-C", font_root, "rev-parse", "HEAD"),
+                  "fonts_status": git("-C", font_root, "status", "--porcelain", "--untracked-files=no"),
+                  "profiles": {key: os.environ.get(key) for key in profile_keys},
+              }
+          def admit(initial=False):
+              fs = os.statvfs(os.environ["TMPDIR"])
+              memory = {line.split(":")[0]: int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines()
+                        if line.startswith(("MemTotal:", "MemAvailable:"))}
+              target = Path(os.environ["CARGO_TARGET_DIR"])
+              allocated = int(subprocess.check_output(["du", "-sk", str(target)], text=True).split()[0]) * 1024 if target.exists() else 0
+              sample = {"at": time.time(), "free_bytes": fs.f_bavail * fs.f_frsize, "target_allocated_bytes": allocated, "memory": memory}
+              print("RESOURCE " + json.dumps(sample), flush=True)
+              if sample["free_bytes"] < (31 if initial else 5) * 2**30 or allocated > 24 * 2**30 or memory["MemAvailable"] * 100 < memory["MemTotal"] * 40:
+                  raise RuntimeError("Resource admission failed; no next Cargo command")
+          def dependency_checkouts():
+              cargo_home = Path(os.environ.get("CARGO_HOME", str(Path.home() / ".cargo")))
+              records = []
+              for repository in sorted((cargo_home / "git/checkouts").glob("craft-libs-*")):
+                  for checkout in sorted(repository.iterdir()):
+                      if (checkout / ".git").exists():
+                          head, checkout_tree = git("-C", str(checkout), "rev-parse", "HEAD", "HEAD^{tree}").splitlines()
+                          records.append({"head": head, "tree": checkout_tree})
+              if {record["head"] for record in records} != {canonical, exception}:
+                  raise RuntimeError("Actual framework/exception checkout identity mismatch")
+              if any(record["head"] == canonical and record["tree"] != canonical_tree for record in records):
+                  raise RuntimeError("Actual canonical checkout tree mismatch")
+              return records
+          rc = 1
+          try:
+              if os.environ["GITHUB_REPOSITORY"] != "Taha-Mahmoodi/craft-libs" or os.environ["GITHUB_EVENT_NAME"] != "push" or receipt["workflow_ref"] != "refs/heads/ops/vector-adopt-c217-preflight-20261205":
+                  raise RuntimeError("Unexpected workflow event or host")
+              receipt["before"] = identity()
+              before = receipt["before"]
+              if before["head"] != candidate or before["tree"] != tree or before["parents"] != [base] or before["tracked_status"]:
+                  raise RuntimeError("Reviewed candidate identity mismatch")
+              if before["input_blobs"] != inputs or before["lock_sha256"] != lock_sha256 or before["fonts_head"] != fonts or before["fonts_status"]:
+                  raise RuntimeError("Candidate input/lock/font identity mismatch")
+              expected_profile = {"CARGO_BUILD_JOBS": "2", "RUST_TEST_THREADS": "2", "CARGO_INCREMENTAL": "0",
+                                  "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0", "CARGO_PROFILE_TEST_STRIP": "symbols",
+                                  "RUSTFLAGS": "", "CARGO_ENCODED_RUSTFLAGS": ""}
+              if before["profiles"] != expected_profile:
+                  raise RuntimeError("Current CI profile/flag mismatch")
+              packages = tomllib.loads((root / "Cargo.lock").read_text())["package"]
+              source = lambda rev: "git+https://github.com/storytold/craft-libs?rev=" + rev + "#" + rev
+              framework = [p for p in packages if p.get("source", "").startswith("git+https://github.com/storytold/craft-libs?")]
+              normal = [p for p in framework if p["source"] == source(canonical)]
+              other = [p for p in framework if p["source"] != source(canonical)]
+              if len(normal) != 91 or len(other) != 1 or (other[0]["name"], other[0]["version"], other[0]["source"]) != ("skrifa", "0.44.0", source(exception)):
+                  raise RuntimeError("Normal-framework lock provenance or existing exception mismatch")
+              receipt["normal_lock_packages"] = len(normal)
+              receipt["rustc"] = subprocess.check_output(["rustc", "--version"], text=True).strip()
+              receipt["cargo"] = subprocess.check_output(["cargo", "--version"], text=True).strip()
+              receipt["toolchain"] = subprocess.check_output(["rustup", "show", "active-toolchain"], text=True).strip()
+              selected = {"xtask", "vectorcraft-ui-egui", "vectorcraft", "vectorcraft-cli", "vectorcraft-mcp", "vectorcraft-pdf", "vectorcraft-text", "vectorcraft-web"}
+              receipt["declared_consumer_features"] = {}
+              for path in git("ls-files", "Cargo.toml", "**/Cargo.toml").splitlines():
+                  manifest = tomllib.loads((root / path).read_text())
+                  name = manifest.get("package", {}).get("name")
+                  if name in selected:
+                      receipt["declared_consumer_features"][name] = manifest.get("features", {})
+              if set(receipt["declared_consumer_features"]) != selected:
+                  raise RuntimeError("Scoped consumer manifest set mismatch")
+              admit(initial=True)
+              commands = [(["cargo", "fmt", "--all", "--", "--check"], [], False),
+                          (["cargo", "clippy", "--locked", "-p", "xtask", "--all-targets", "--", "-D", "warnings"], [], False),
+                          (["cargo", "test", "--locked", "-p", "xtask", "pdf_deps::tests::"], guard_tests, False),
+                          (["cargo", "run", "--locked", "-p", "xtask", "--", "pdf-deps"], [], False)]
+              commands += [(["cargo", "test", "--locked", "-p", "vectorcraft-ui-egui", "--lib", name, "--", "--exact"], [name], False) for name in theme_tests]
+              commands += [(["cargo", "check", "--locked", "-p", "vectorcraft-ui-egui", "-p", "vectorcraft", "-p", "vectorcraft-cli", "-p", "vectorcraft-mcp", "-p", "vectorcraft-pdf", "-p", "vectorcraft-text"], [], False),
+                           (["cargo", "check", "--locked", "-p", "vectorcraft-web", "--target", "wasm32-unknown-unknown"], [], True)]
+              for argv, tests, wasm in commands:
+                  admit()
+                  env = dict(os.environ)
+                  if wasm:
+                      env.pop("RUSTFLAGS", None)
+                      env.pop("CARGO_ENCODED_RUSTFLAGS", None)
+                  record = {"argv": argv, "started": time.time(), "wasm_flags_unset_for_committed_simd128": wasm}
+                  receipt["commands"].append(record)
+                  print("COMMAND_START " + json.dumps(record), flush=True)
+                  result = subprocess.run(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                  print(result.stdout, end="", flush=True)
+                  record.update(raw_exit=result.returncode, finished=time.time())
+                  if result.returncode:
+                      raise RuntimeError("Cargo command failed; no retry or subsequent commands")
+                  if tests:
+                      actual = re.findall(r"^test (\S+) \.\.\. (\S+)$", result.stdout, re.MULTILINE)
+                      record["actual_tests"] = actual
+                      if sorted(actual) != sorted((name, "ok") for name in tests) or not re.search(r"test result: ok\. " + str(len(tests)) + r" passed; 0 failed; 0 ignored;", result.stdout):
+                          raise RuntimeError("Exact existing test names/counts/results mismatch")
+                      if tests == [theme_tests[0]] and ("Compiling vectorcraft-ui-egui" not in result.stdout or str(root / "crates/ui-egui") not in result.stdout):
+                          raise RuntimeError("Missing matching-checkout UI compile provenance")
+                  print("COMMAND_RECEIPT " + json.dumps(record), flush=True)
+                  admit()
+              receipt["actual_framework_checkouts"] = dependency_checkouts()
+              receipt["after"] = identity()
+              if receipt["after"] != receipt["before"]:
+                  raise RuntimeError("Candidate, lock, profiles or font source changed during checks")
+              receipt["status"] = "SCOPED_CANDIDATE_ADOPTION_CHECKS_PASS_NOT_FULL_CI_OR_NATIVE"
+              rc = 0
+          except Exception as error:
+              receipt["error"] = str(error)
+          finally:
+              try:
+                  receipt["after"] = identity()
+              except Exception as error:
+                  receipt["after_error"] = str(error)
+              print("FINAL_ADOPTION_RECEIPT " + json.dumps(receipt), flush=True)
+          sys.exit(rc)
